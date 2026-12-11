@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>정말 그럴까? AI 답 탐정</title>
+<meta name="claude:search" content="초등학생이 AI의 답을 읽고 맞아요(O), 고쳐야 해요(△), 틀렸어요(X)로 판단하는 질문 놀이 앱입니다. 3~4학년은 효과음과 꽃가루가 터지는 퀴즈쇼, 5~6학년은 판정·틀린 부분 찾기·증거 고르기 3단계 사건 수사와 점수·콤보로 진행합니다. 노란 바탕에 돋보기 탐정 캐릭터가 있는 큰 글씨 화면입니다. 팩트 체크, AI 리터러시 퀴즈와 비슷합니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+/* VOICE 밝고 다정한 탐정 놀이, 글은 짧게 크게
+   IDEA 퀴즈쇼 무대와 탐정 사건 파일: O·△·X 도장을 쾅 찍는다
+   PICTURE 돋보기 탐정 캐릭터, AI 로봇 말풍선, 꽃가루와 도장
+   COLOUR 해바라기 노랑 바탕, 남색 글씨, 초록·주황·빨강 도장 / TYPE Jua
+   LAYOUT 한 화면에 한 가지 일, 태블릿·전자칠판에서 크게 */
+:root{color-scheme:light;--bg:#FFD84D;--card:#FFFDF5;--ink:#1D2B64;--soft:#5A6593;--o:#1FA463;--t:#F28C1B;--x:#E5484D;--line:#F0C419}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:22px/1.45 'Jua','Apple SD Gothic Neo','Malgun Gothic',sans-serif;overflow-x:clip;word-break:keep-all;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+[hidden]{display:none!important}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+.wrap{max-width:760px;margin:0 auto;padding:clamp(16px,4vw,36px) 18px 40px;min-height:100%}
+.screen{display:none}.screen.on{display:block;animation:pop .35s ease}
+@keyframes pop{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.snd{position:fixed;top:12px;right:12px;z-index:9;background:var(--card);border-radius:14px;padding:6px 12px;font-size:16px;box-shadow:0 3px 0 var(--line)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<button class="snd" id="snd" aria-pressed="true">소리 켜짐</button>
+<canvas id="fx" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:8"></canvas>
+<div class="wrap">
+
+<style>
+.home{text-align:center}
+.hero{width:min(300px,70vw);height:auto;display:block;margin:0 auto 6px}
+h1{font-size:clamp(44px,9vw,64px);line-height:1.05;margin:4px 0 2px;font-weight:400}
+.sub{font-size:clamp(22px,4.5vw,28px);color:var(--soft);margin:0 0 22px}
+.lv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:560px;margin:0 auto}
+.lv button{background:var(--card);border-radius:24px;padding:18px 10px;font-size:clamp(26px,5vw,32px);box-shadow:0 6px 0 var(--line)}
+.lv button small{display:block;font-size:18px;color:var(--soft)}
+.lv button:active{transform:translateY(4px);box-shadow:0 2px 0 var(--line)}
+.tip{font-size:18px;color:var(--soft);margin:16px 0 0}
+details{max-width:560px;margin:26px auto 0;background:rgba(255,253,245,.6);border-radius:18px;padding:12px 18px;text-align:left;font:16px/1.6 'Malgun Gothic','Apple SD Gothic Neo',sans-serif}
+details summary{font:18px 'Jua',sans-serif;cursor:pointer}
+details p{margin:8px 0}
+</style>
+<section class="screen home on" id="home">
+  <svg class="hero" viewBox="0 0 300 230" aria-hidden="true">
+    <ellipse cx="150" cy="214" rx="96" ry="12" fill="#E3B92E"/>
+    <rect x="196" y="140" width="22" height="70" rx="11" transform="rotate(-38 207 175)" fill="#8B5A2B"/>
+    <circle cx="140" cy="110" r="86" fill="#1D2B64"/>
+    <circle cx="140" cy="110" r="70" fill="#DFF3FF"/>
+    <path d="M90 78a62 62 0 0 1 60-34" stroke="#fff" stroke-width="12" stroke-linecap="round" fill="none" opacity=".9"/>
+    <circle cx="116" cy="108" r="16" fill="#fff"/><circle cx="164" cy="108" r="16" fill="#fff"/>
+    <circle cx="120" cy="110" r="8" fill="#1D2B64"/><circle cx="168" cy="110" r="8" fill="#1D2B64"/>
+    <path d="M100 86q16-10 30 0M150 86q16-10 30 0" stroke="#1D2B64" stroke-width="6" stroke-linecap="round" fill="none"/>
+    <path d="M124 140q16 14 32 0" stroke="#1D2B64" stroke-width="6" stroke-linecap="round" fill="none"/>
+    <circle cx="98" cy="134" r="8" fill="#FFB3B3"/><circle cx="182" cy="134" r="8" fill="#FFB3B3"/>
+    <text x="250" y="60" font-family="Jua" font-size="54" fill="#E5484D">?</text>
+  </svg>
+  <h1>정말 그럴까?</h1>
+  <p class="sub">AI의 답을 따져 보는 탐정 놀이</p>
+  <div class="lv">
+    <button data-lv="a">3~4학년<small>AI 답 퀴즈쇼</small></button>
+    <button data-lv="b">5~6학년<small>AI 답 사건 수사</small></button>
+  </div>
+  <p class="tip">1~2학년은 선생님과 함께 화면을 보며 해요</p>
+  <details>
+    <summary>선생님께</summary>
+    <p>D-ASK 수업의 <b>S 찾고 따지기</b> 단계용 앱입니다. 학생은 AI의 답을 보고 <b>받아들이기(○) · 고쳐서 받아들이기(△) · 거절하기(✕)</b> 중 하나를 고릅니다.</p>
+    <p><b>3~4학년 퀴즈쇼</b>: 5문제, 고르면 바로 바른 내용과 확인하는 곳이 나옵니다.<br><b>5~6학년 사건 수사</b>: 5개 사건, 사건마다 ① 판정 → ② 틀린 부분 찾기 → ③ 확인할 증거 고르기를 거칩니다. 'AI에게 한 번 더 묻기'나 소문은 증거가 될 수 없다는 점을 함께 이야기해 주세요.</p>
+    <p>문제 속 'AI의 답'은 활동을 위해 미리 만든 예시입니다. 이름 등 개인정보를 입력받지 않고, 어떤 기록도 저장하거나 보내지 않습니다.</p>
+  </details>
+</section>
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 90px 14px 0}
+.home-btn{background:var(--card);border-radius:16px;padding:8px 16px;font-size:18px}
+.dots{display:flex;gap:8px}
+.dots i{width:18px;height:18px;border-radius:50%;background:rgba(29,43,100,.18)}
+.dots i.done{background:var(--ink)}.dots i.now{background:#fff;box-shadow:0 0 0 4px var(--ink)}
+.hud{display:none;justify-content:space-between;align-items:center;background:var(--ink);color:#fff;border-radius:18px;padding:8px 16px;margin-bottom:12px;font-size:20px}
+.hud b{font-weight:400;color:#FFD84D;font-size:26px}
+.combo{color:#FF9EA0}
+.q{background:var(--card);border-radius:26px;padding:18px 22px;box-shadow:0 6px 0 var(--line)}
+.lab{font-size:18px;color:var(--soft)}
+.q p{font-size:clamp(28px,5.5vw,36px);margin:2px 0 0;line-height:1.3}
+.ai{display:flex;gap:12px;align-items:flex-start;margin:18px 0 20px}
+.ai svg{flex:none;width:clamp(64px,13vw,86px);height:auto}
+.bub{position:relative;flex:1;background:var(--ink);color:#fff;border-radius:24px;padding:16px 20px}
+.bub::before{content:"";position:absolute;left:-12px;top:24px;border:12px solid transparent;border-right-color:var(--ink);border-left:0}
+.bub .lab{color:#B9C3EE}
+.bub p{font-size:clamp(25px,4.8vw,31px);margin:2px 0 0;line-height:1.5}
+.part{background:none;color:#fff;font-size:inherit;padding:0 2px;border-radius:8px}
+.hunt .part{background:rgba(255,255,255,.16);box-shadow:0 0 0 2px #FFD84D inset;margin:2px 1px;animation:glow 1.2s ease-in-out infinite alternate}
+@keyframes glow{to{background:rgba(255,216,77,.35)}}
+.part.bad{background:var(--x)!important;text-decoration:line-through;animation:none}
+.part.miss{background:rgba(255,255,255,.08)!important;animation:none;box-shadow:none}
+.ask{text-align:center;font-size:clamp(24px,4.6vw,28px);margin:0 0 12px}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.pick button{background:var(--card);border-radius:24px;padding:14px 4px 12px;font-size:clamp(18px,4vw,25px);white-space:nowrap;box-shadow:0 6px 0 rgba(29,43,100,.25);display:flex;flex-direction:column;align-items:center;gap:4px}
+.pick button:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(29,43,100,.25)}
+.pick b{font-size:clamp(46px,10vw,64px);line-height:1;font-weight:400}
+.pick .o b{color:var(--o)}.pick .t b{color:var(--t)}.pick .x b{color:var(--x)}
+.ev{display:grid;gap:10px}
+.ev button{background:var(--card);border-radius:20px;padding:14px 18px;font-size:clamp(22px,4.4vw,26px);text-align:left;box-shadow:0 5px 0 rgba(29,43,100,.25)}
+.ev button.right{background:#D7F5E5;box-shadow:0 0 0 4px var(--o)}
+.ev button.wrong{background:#FFE0E0;box-shadow:0 0 0 4px var(--x)}
+.step{display:inline-block;background:var(--ink);color:#FFD84D;border-radius:12px;padding:2px 12px;font-size:18px;margin-right:6px;vertical-align:middle}
+.float{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);font-size:clamp(48px,11vw,80px);z-index:7;pointer-events:none;animation:up 1s ease forwards;text-shadow:0 4px 0 rgba(29,43,100,.25)}
+@keyframes up{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-120%) scale(1)}}
+.shake{animation:shake .45s ease}
+@keyframes shake{20%,60%{transform:translateX(-12px)}40%,80%{transform:translateX(12px)}}
+</style>
+<section class="screen" id="play">
+  <div class="top"><button class="home-btn" data-go="home">처음으로</button><div class="dots" id="dots"></div></div>
+  <div class="hud" id="hud"><span id="caseNo"></span><span class="combo" id="combo"></span><span>점수 <b id="pts">0</b></span></div>
+  <div class="q"><div class="lab" id="qLab">친구의 질문</div><p id="qText"></p></div>
+  <div class="ai">
+    <svg viewBox="0 0 90 90" aria-hidden="true"><rect x="12" y="22" width="66" height="54" rx="18" fill="#fff" stroke="#1D2B64" stroke-width="5"/><line x1="45" y1="22" x2="45" y2="8" stroke="#1D2B64" stroke-width="5"/><circle cx="45" cy="8" r="6" fill="#E5484D"/><circle cx="33" cy="47" r="7" fill="#1D2B64"/><circle cx="57" cy="47" r="7" fill="#1D2B64"/><rect x="32" y="60" width="26" height="6" rx="3" fill="#1D2B64"/></svg>
+    <div class="bub" id="bub"><div class="lab">AI의 답</div><p id="aText"></p></div>
+  </div>
+  <p class="ask" id="ask"></p>
+  <div class="pick" id="pick">
+    <button class="o" data-pick="o"><b>○</b>맞아요</button>
+    <button class="t" data-pick="t"><b>△</b>고쳐야 해요</button>
+    <button class="x" data-pick="x"><b>✕</b>틀렸어요</button>
+  </div>
+  <div class="ev" id="ev" hidden></div>
+</section>
+
+<style>
+.fb{position:fixed;inset:0;background:rgba(29,43,100,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:6}
+.fb.on{display:flex}
+.fbox{background:var(--card);border-radius:30px;max-width:620px;width:100%;padding:24px 24px 22px;text-align:center;animation:pop .3s ease;border:6px solid transparent}
+.fbox.good{border-color:var(--o)}.fbox.bad{border-color:var(--x)}
+.mark{font-size:clamp(76px,17vw,104px);line-height:1;display:inline-block}
+.slam{animation:slam .55s cubic-bezier(.2,1.6,.4,1)}
+@keyframes slam{0%{transform:scale(3) rotate(-25deg);opacity:0}60%{opacity:1}100%{transform:none}}
+.fbox h2{font-size:clamp(32px,6.5vw,42px);margin:4px 0 2px;font-weight:400}
+.what{font-size:clamp(20px,4vw,24px);color:var(--soft);margin:0 0 12px}
+.fact{background:#FFF4C7;border-radius:20px;padding:14px 18px;text-align:left;font-size:clamp(22px,4.4vw,27px);line-height:1.4}
+.fact span{display:block;font-size:17px;color:var(--soft)}
+.how{font-size:clamp(19px,3.8vw,22px);color:var(--soft);margin:12px 0 16px}
+.big{background:var(--ink);color:#fff;border-radius:22px;padding:14px 34px;font-size:clamp(24px,5vw,30px);box-shadow:0 6px 0 #0E1640}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 #0E1640}
+</style>
+<div class="fb" id="fb" role="dialog" aria-modal="true" aria-labelledby="fbTitle">
+  <div class="fbox" id="fbox">
+    <div class="mark" id="fbMark"></div>
+    <h2 id="fbTitle"></h2>
+    <p class="what" id="fbWhat"></p>
+    <div class="fact"><span>바른 내용</span><div id="fbFact"></div></div>
+    <p class="how" id="fbHow"></p>
+    <button class="big" id="next">다음 문제</button>
+  </div>
+</div>
+
+<style>
+.end{text-align:center}
+.stars{font-size:clamp(54px,12vw,76px);letter-spacing:4px;margin:6px 0}
+.stars .off{opacity:.25}
+.end h2{font-size:clamp(36px,7vw,48px);margin:6px 0;font-weight:400}
+.end .sub{margin-bottom:18px}
+.badge{display:inline-block;background:var(--card);border-radius:26px;padding:16px 26px;font-size:clamp(24px,5vw,30px);box-shadow:0 6px 0 var(--line);margin-bottom:24px}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.ghost{background:var(--card);border-radius:22px;padding:14px 28px;font-size:clamp(22px,4.5vw,26px);box-shadow:0 6px 0 var(--line)}
+</style>
+<section class="screen end" id="end">
+  <div class="stars" id="stars"></div>
+  <h2 id="endTitle"></h2>
+  <p class="sub" id="endScore"></p>
+  <div class="badge">AI 답도 한 번 더<br>"정말 그럴까?"</div>
+  <div class="row"><button class="big" id="again">다시 하기</button><button class="ghost" data-go="home">처음으로</button></div>
+</section>
+
+</div>
+
+<script>
+{
+const BANK={
+a:[
+{q:"고래는 물고기일까?",a:"고래는 바다에서 헤엄치니까 물고기예요.",r:"x",f:"고래는 새끼를 낳고 젖을 먹이는 포유류예요.",h:"과학책·동물 백과사전"},
+{q:"거미는 곤충일까?",a:"거미는 다리가 8개라서 곤충이 아니에요.",r:"o",f:"맞아요. 곤충은 다리가 6개예요.",h:"과학책·곤충 도감"},
+{q:"박쥐는 새일까?",a:"박쥐는 날개가 있으니까 새예요.",r:"x",f:"박쥐는 날 수 있지만 새끼를 낳는 포유류예요.",h:"동물 백과사전"},
+{q:"해는 어느 쪽에서 뜰까?",a:"해는 서쪽에서 떠서 동쪽으로 져요.",r:"t",f:"방향이 바뀌었어요. 해는 동쪽에서 떠서 서쪽으로 져요.",h:"아침에 해 뜨는 쪽을 직접 보기"},
+{q:"펭귄은 하늘을 날 수 있을까?",a:"펭귄은 새라서 하늘을 날 수 있어요.",r:"t",f:"펭귄은 새가 맞지만, 날지 못하고 헤엄을 잘 쳐요.",h:"동물 백과사전"},
+{q:"달은 스스로 빛날까?",a:"달은 스스로 빛을 내서 밤에 밝아요.",r:"x",f:"달은 햇빛을 받아서 밝게 보여요.",h:"과학책"},
+{q:"우리나라의 수도는 어디일까?",a:"우리나라의 수도는 서울이에요.",r:"o",f:"맞아요. 우리나라의 수도는 서울이에요.",h:"사회책·지도"},
+{q:"식물이 자라려면 무엇이 필요할까?",a:"식물은 물만 있으면 잘 자라요.",r:"t",f:"물 말고도 햇빛, 공기, 알맞은 온도가 필요해요.",h:"과학책·식물 기르기 관찰"},
+{q:"개미의 다리는 몇 개일까?",a:"개미는 곤충이고, 다리가 8개예요.",r:"t",f:"개미는 곤충이 맞고, 다리는 6개예요.",h:"곤충 도감·돋보기로 관찰하기"},
+{q:"물은 몇 도에서 얼까?",a:"물은 0℃에서 얼어요.",r:"o",f:"맞아요. 물은 0℃에서 얼어요.",h:"과학책·온도계로 실험하기"}
+],
+b:[
+{q:"지구는 태양 둘레를 얼마 만에 돌까?",p:["지구는 ","하루에 한 바퀴씩"," 태양 둘레를 돌아요."],bad:1,r:"t",f:"하루는 지구가 스스로 도는 시간이에요. 태양 둘레는 약 1년에 한 바퀴 돌아요.",h:"과학책"},
+{q:"독도는 어느 나라 땅일까?",p:["독도는 ","대한민국 경상북도 울릉군","의 섬이에요."],bad:-1,r:"o",f:"맞아요. 독도는 경상북도 울릉군에 속해요.",h:"사회책·지도"},
+{q:"세종대왕이 만든 것은?",p:["세종대왕은 ","훈민정음","과 ","거북선","을 만들었어요."],bad:3,r:"t",f:"훈민정음은 맞아요. 거북선은 이순신 장군과 관련 있어요.",h:"역사책·사회책"},
+{q:"삼각형 세 각의 합은 몇 도일까?",p:["삼각형 ","세 각의 크기의 합","은 ","360°","예요."],bad:3,r:"t",f:"삼각형은 180°예요. 360°는 사각형이에요.",h:"수학책·각도기로 재 보기"},
+{q:"남한에서 가장 높은 산은?",p:["남한에서 가장 높은 산은 ","설악산","이에요."],bad:1,r:"x",f:"남한에서 가장 높은 산은 한라산이에요.",h:"지도·사회과부도"},
+{q:"소리는 어디에서 더 빨리 전해질까?",p:["소리는 공기보다 ","물속","에서 더 빨리 전해져요."],bad:-1,r:"o",f:"맞아요. 소리는 물속에서 더 빨리 전해져요.",h:"과학책"},
+{q:"피를 온몸으로 보내는 곳은?",p:["폐가 펌프처럼"," 피를 온몸으로 보내요."],bad:0,r:"x",f:"피를 온몸으로 보내는 곳은 심장이에요. 폐는 숨을 쉬는 곳이에요.",h:"과학책·인체 도감"},
+{q:"물은 100℃가 되어야만 증발할까?",p:["네, 물은 ","100℃가 되어야만"," 증발해요."],bad:1,r:"x",f:"증발은 낮은 온도에서도 일어나요. 젖은 빨래가 마르는 것처럼요.",h:"과학책·빨래 마르는 모습 관찰"},
+{q:"지진이 나면 어떻게 해야 할까?",p:["엘리베이터를 타고"," 빨리 밖으로 나가요."],bad:0,r:"x",f:"엘리베이터는 타지 말고, 머리를 보호하며 계단으로 나가요.",h:"안전교육 자료·국민재난안전포털"},
+{q:"식물은 언제 양분을 만들까?",p:["식물은 ","빛이 없는 밤에만"," 양분을 만들어요."],bad:1,r:"x",f:"식물은 빛을 받아 양분을 만들어요.",h:"과학책"}
+]};
+const FAKE=["같은 AI에게 한 번 더 묻기","모르는 사람의 인터넷 댓글","친구가 들은 소문","제품 광고 영상"];
+const RES={o:{s:"○",c:"var(--o)",w:"맞는 답이에요"},t:{s:"△",c:"var(--t)",w:"고쳐야 하는 답이에요"},x:{s:"✕",c:"var(--x)",w:"틀린 답이에요"}};
+const N=5;
+let lv="a",set=[],i=0,score=0,pts=0,combo=0,streak=0,cur=0,perfect=true,sound=true,busy=false;
+const $=id=>document.getElementById(id);
+const show=id=>{document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo(0,0)};
+const shuffle=a=>{a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a};
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* 소리: 파일 없이 브라우저에서 만듦 */
+let ac=null;
+function tone(f,t0,d,type,vol){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,ac.currentTime+t0);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t0+d);o.connect(g).connect(ac.destination);o.start(ac.currentTime+t0);o.stop(ac.currentTime+t0+d)}
+function sfx(kind){
+  if(!sound)return;
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){return}
+  if(kind==='good'){[523,659,784,1047].forEach((f,k)=>tone(f,k*.11,.35,'triangle',.25))}
+  else if(kind==='near'){[523,659].forEach((f,k)=>tone(f,k*.12,.3,'triangle',.22))}
+  else if(kind==='bad'){tone(150,0,.5,'sawtooth',.18);tone(110,.05,.5,'square',.08)}
+  else if(kind==='tick'){tone(880,0,.08,'sine',.15)}
+  else if(kind==='fan'){[523,659,784,1047,1319,1568].forEach((f,k)=>tone(f,k*.1,.4,'triangle',.22))}
+}
+/* 꽃가루 */
+const cv=$('fx'),cx=cv.getContext('2d');let bits=[],raf=0;
+function confetti(n){
+  if(calm)return;
+  cv.width=innerWidth;cv.height=innerHeight;
+  const cols=['#FFD84D','#1FA463','#F28C1B','#E5484D','#4D7CFE','#fff'];
+  for(let k=0;k<n;k++)bits.push({x:innerWidth/2+(Math.random()-.5)*120,y:innerHeight*.45,vx:(Math.random()-.5)*16,vy:-Math.random()*16-6,s:Math.random()*9+6,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:cols[k%cols.length],life:0});
+  if(!raf)raf=requestAnimationFrame(loop);
+}
+function loop(){
+  cx.clearRect(0,0,cv.width,cv.height);
+  bits=bits.filter(b=>b.life<120&&b.y<cv.height+40);
+  for(const b of bits){b.life++;b.vy+=.45;b.vx*=.99;b.x+=b.vx;b.y+=b.vy;b.r+=b.vr;cx.save();cx.translate(b.x,b.y);cx.rotate(b.r);cx.fillStyle=b.c;cx.fillRect(-b.s/2,-b.s/4,b.s,b.s/2);cx.restore()}
+  raf=bits.length?requestAnimationFrame(loop):0;
+  if(!raf)cx.clearRect(0,0,cv.width,cv.height);
+}
+function shake(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}
+function floatText(t,c){const d=document.createElement('div');d.className='float';d.textContent=t;d.style.color=c;document.body.appendChild(d);setTimeout(()=>d.remove(),1000)}
+
+function start(l){lv=l;set=shuffle(BANK[l]).slice(0,N);i=0;score=0;pts=0;combo=0;streak=0;show('play');$('hud').style.display=l==='b'?'flex':'none';render()}
+function render(){
+  const it=set[i];busy=false;perfect=true;cur=0;
+  $('qText').textContent=it.q;
+  $('qLab').textContent=lv==='b'?'사건 의뢰':'친구의 질문';
+  $('aText').innerHTML=lv==='b'?it.p.map((t,k)=>`<button class="part" data-k="${k}" tabindex="-1">${t}</button>`).join(''):'';
+  if(lv==='a')$('aText').textContent=it.a;
+  $('bub').classList.remove('hunt');
+  $('ask').innerHTML=lv==='b'?'<span class="step">1단계</span>이 답, 정말 그럴까?':'이 답, 정말 그럴까?';
+  $('pick').hidden=false;$('ev').hidden=true;
+  $('dots').innerHTML=set.map((_,k)=>`<i class="${k<i?'done':k===i?'now':''}"></i>`).join('');
+  $('caseNo').textContent=`사건 ${i+1} / ${N}`;$('pts').textContent=pts;$('combo').textContent=combo>1?`콤보 ×${combo}`:'';
+}
+function judge(p){
+  if(busy)return;const it=set[i],ok=p===it.r,near=!ok&&p!=='o'&&it.r!=='o';
+  if(lv==='a'){
+    if(ok){score++;streak++}else streak=0;
+    openFb(ok,near,it);return;
+  }
+  busy=true;
+  if(ok){cur+=100;sfx('good');confetti(60);floatText('+100','var(--o)')}
+  else if(near){cur+=50;perfect=false;sfx('near');floatText('+50','var(--t)')}
+  else{perfect=false;sfx('bad');shake($('play'));floatText('땡!','var(--x)')}
+  setTimeout(()=>it.bad>=0?hunt():evidence(),900);
+}
+function hunt(){
+  busy=false;$('pick').hidden=true;$('bub').classList.add('hunt');
+  $('ask').innerHTML='<span class="step">2단계</span>어느 부분이 문제일까? 눌러 보세요';
+  document.querySelectorAll('.part').forEach(b=>b.tabIndex=0);
+}
+function huntPick(k){
+  if(busy)return;busy=true;const it=set[i];
+  document.querySelectorAll('.part').forEach(b=>{b.classList.add(+b.dataset.k===it.bad?'bad':'miss');b.tabIndex=-1});
+  if(k===it.bad){cur+=50;sfx('good');confetti(40);floatText('찾았다! +50','var(--o)')}
+  else{perfect=false;sfx('bad');shake($('bub'));floatText('범인은 여기!','var(--x)')}
+  setTimeout(evidence,1100);
+}
+function evidence(){
+  busy=false;const it=set[i];$('pick').hidden=true;
+  const good=it.h,opts=shuffle([good,...shuffle(FAKE).slice(0,2)]);
+  $('ask').innerHTML='<span class="step">'+(it.bad>=0?'3':'2')+'단계</span>어디에서 확인하면 좋을까?';
+  $('ev').innerHTML=opts.map(o=>`<button data-ev="${o===good?1:0}">${o}</button>`).join('');$('ev').hidden=false;
+}
+function evPick(btn){
+  if(busy)return;busy=true;const it=set[i],ok=btn.dataset.ev==='1',add=it.bad>=0?50:100;
+  document.querySelectorAll('#ev button').forEach(b=>{if(b.dataset.ev==='1')b.classList.add('right')});
+  if(ok){cur+=add;sfx('good');floatText('+'+add,'var(--o)')}else{btn.classList.add('wrong');perfect=false;sfx('bad');shake($('ev'))}
+  combo=perfect?combo+1:0;let bonus=combo>1?50*(combo-1):0;cur+=bonus;
+  if(perfect)score++;pts+=cur;
+  setTimeout(()=>openFb(perfect,cur>=100,it,bonus),900);
+}
+function openFb(ok,near,it,bonus){
+  const R=RES[it.r],box=$('fbox'),m=$('fbMark');
+  box.className='fbox '+(ok?'good':near?'':'bad');
+  m.textContent=ok?R.s:(lv==='b'?R.s:R.s);m.style.color=R.c;m.classList.remove('slam');void m.offsetWidth;m.classList.add('slam');
+  if(lv==='a'){
+    $('fbTitle').textContent=ok?(streak>=3?`${streak}연속 정답!`:'딩동댕! 잘 따졌어요'):near?'아깝다! 거의 맞았어요':'땡! 다시 한번 따져 봐요';
+    $('fbWhat').textContent='이 AI의 답은 '+R.s+' '+R.w;
+    if(ok){sfx('good');confetti(streak>=3?180:110)}else if(near){sfx('near')}else{sfx('bad');shake(box)}
+  }else{
+    $('fbTitle').textContent=ok?'사건 해결!':near?'거의 해결했어요':'아쉬운 수사';
+    $('fbWhat').textContent=`이번 사건 +${cur}점`+(bonus?` (콤보 보너스 ${bonus})`:'');
+    if(ok){sfx('fan');confetti(140)}
+  }
+  $('fbFact').textContent=it.f;$('fbHow').textContent='확인하는 곳: '+it.h;
+  $('next').textContent=i===N-1?'결과 보기':lv==='b'?'다음 사건':'다음 문제';
+  $('fb').classList.add('on');$('next').focus();
+}
+function next(){
+  $('fb').classList.remove('on');
+  if(++i<N){render();return}
+  $('stars').innerHTML=Array.from({length:N},(_,k)=>`<span class="${k<score?'':'off'}">★</span>`).join('');
+  if(lv==='a'){
+    $('endTitle').textContent=score===N?'퀴즈왕 AI 답 탐정!':score>=3?'멋진 AI 답 탐정!':'탐정 연습 중!';
+    $('endScore').textContent=`${N}문제 중 ${score}문제를 맞혔어요`;
+  }else{
+    $('endTitle').textContent=pts>=1000?'전설의 명탐정!':pts>=750?'수석 탐정!':pts>=450?'믿음직한 탐정!':'견습 탐정!';
+    $('endScore').textContent=`총 ${pts}점 · 완벽하게 해결한 사건 ${score}개`;
+  }
+  show('end');if(score>=3){sfx('fan');confetti(220)}
+}
+document.querySelectorAll('[data-lv]').forEach(b=>b.addEventListener('click',()=>start(b.dataset.lv)));
+document.querySelectorAll('[data-pick]').forEach(b=>b.addEventListener('click',()=>judge(b.dataset.pick)));
+$('aText').addEventListener('click',e=>{const b=e.target.closest('.part');if(b&&$('bub').classList.contains('hunt'))huntPick(+b.dataset.k)});
+$('ev').addEventListener('click',e=>{const b=e.target.closest('button');if(b)evPick(b)});
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{$('fb').classList.remove('on');show(b.dataset.go)}));
+$('next').addEventListener('click',next);
+$('again').addEventListener('click',()=>start(lv));
+$('snd').addEventListener('click',()=>{sound=!sound;$('snd').textContent=sound?'소리 켜짐':'소리 꺼짐';$('snd').setAttribute('aria-pressed',sound)});
+}
+</script>
+</body>
+</html>
